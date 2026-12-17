@@ -1,0 +1,4 @@
+# Keep exact LF endings on the official llama.cpp patch and metadata
+# so Windows clones with core.autocrlf=true do not break git apply / patch.
+*.patch text eol=lf
+runtime/* text eol=lf
