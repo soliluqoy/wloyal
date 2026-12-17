@@ -4,7 +4,27 @@ Run **[Loyal 6GB](https://huggingface.co/LoyalAI/loyal-6gb)** (26.9B ternary `TQ
 
 > **Why a custom build?** Loyal 6GB stores ternary weights in a rotated Hadamard basis (`explicit-post`), so stock `llama.cpp`, Ollama, and LM Studio cannot load it yet. `setup.ps1` compiles **only** `llama-server.exe` from the official pinned `llama.cpp` commit + 16 KB patch using portable `w64devkit` (66 MB).
 
-## Quick Start
+## Desktop App & Installer (Easiest for End Users)
+
+Download and run the latest installer (**`wloyal-setup-0.1.0.exe`**, **~8.4 MB**, no admin/UAC required) from the **[GitHub Releases page](https://github.com/soliluqoy/wloyal/releases/latest)**. *(Because the `.exe` is unsigned, click **More info -> Run anyway** if Windows SmartScreen prompts.)*
+
+To rebuild the native Windows app (`bin\wloyal.exe`, **~1.2 MB**, WebView2, zero external DLLs) and per-user NSIS installer yourself:
+
+```powershell
+# Prerequisite: build bin\llama-server.exe first if not already built
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -SkipModel
+
+# Prerequisite: NSIS (if not installed: winget install -e --id NSIS.NSIS)
+powershell -ExecutionPolicy Bypass -File .\build-app.ps1
+```
+
+On first launch after installing, **Loyal 6GB** prompts to download `loyal-6gb.gguf` (6.16 GB, resumable, SHA-256 verified) or select an existing `.gguf` file. Use the **Settings** menu to toggle Thinking Mode (off by default for faster CPU replies) or change context size (`4096` / `8192` / `16384`). Closing the window automatically stops `llama-server.exe` and frees RAM.
+
+*(Note: Because GitHub Releases limits files to 2 GB, the 6.16 GB model is fetched on first launch rather than embedded in the installer.)*
+
+---
+
+## Quick Start (CLI / PowerShell)
 
 ### 1. Prerequisites
 - **Windows 10 (1803+) or Windows 11** (64-bit, x64 CPU with AVX2 — Intel 2013+ / AMD 2015+)
