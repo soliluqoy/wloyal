@@ -2,3 +2,4 @@ bin/
 model/
 dist/
 .build/
+ui/node_modules/

@@ -1,99 +1,69 @@
-# wloyal — Standalone Lean Setup for Loyal 6GB on Windows
+# Solusi — Standalone Private Desktop AI Workspace
 
-Run **[Loyal 6GB](https://huggingface.co/LoyalAI/loyal-6gb)** (26.9B ternary `TQ1_0` model based on `Qwen3.8-27B`, 6.16 GB GGUF, Apache 2.0) natively on Windows 10/11 — without Visual Studio Build Tools, Python packages, Docker, WSL2, or Ollama.
+**Solusi** (built on the `wloyal` engine for **[Loyal 6GB](https://huggingface.co/LoyalAI/loyal-6gb)**) is a single-installer, zero-runtime-dependency Windows desktop AI harness designed for **non-coding knowledge work** — reading documents, running cited research, querying spreadsheets with exact SQL, drafting deliverables, and connecting MCP servers.
 
-> **Why a custom build?** Loyal 6GB stores ternary weights in a rotated Hadamard basis (`explicit-post`), so stock `llama.cpp`, Ollama, and LM Studio cannot load it yet. `setup.ps1` compiles **only** `llama-server.exe` from the official pinned `llama.cpp` commit + 16 KB patch using portable `w64devkit` (66 MB).
+- **Single per-user installer** (`dist\solusi-setup-0.2.0.exe`, no admin/UAC, no Python, no Node.js, no Docker, no Ollama).
+- **One-time model download (with built-in model switcher):** On first launch (or anytime in **Settings → Local Model**), choose between:
+  - **[Loyal 6GB](https://huggingface.co/LoyalAI/loyal-6gb)** (`loyal-6gb.gguf`, 6.16 GB, 26.9B ternary `Qwen3.8-27B`, Apache 2.0) — flagship depth for 16 GB+ laptops.
+  - **[Nanbeige4.3-3B (Q6_K)](https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF)** (`Nanbeige4.3-3B-Q6_K.gguf`, 3.72 GB, 3B looped agentic transformer, Apache 2.0, QAD+RL-QAT with `q8_0/q5_1` KV) — recommended compact option for 8–16 GB laptops.
+  - **[Nanbeige4.3-3B (Q4_K_M)](https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF)** (`Nanbeige4.3-3B-Q4_K_M.gguf`, 2.79 GB, `q5_1/q5_1` KV) — ultra-lightweight option for 8 GB laptops or longer context windows.
+  - All downloads are resumable, SHA-256 verified, and automatically reuse existing files from `model\` or `%LOCALAPPDATA%\Solusi\model\`.
+- **Lean native stack:**
+  - `solusi.exe` — Static C++17 + Microsoft Edge WebView2 shell (~1.2 MB) managing both sidecars inside a Windows Job Object (zero orphan processes on exit), with RAM-adaptive context & cache sizing (`8K`/`16K`/`32K`/`64K`) and native folder picker / external link bindings.
+  - `solusi-harness.exe` — Pure-Go static AI harness daemon with embedded React + Tailwind 3-pane UI, `pi`-style streaming agent loop, **immutable prefix caching + sticky per-thread tool sets**, automatic context compaction at 75% budget, branchable session trees, SQLite + FTS5 Knowledge Vault, pure-Go document/export/SQL tools, and native MCP Host.
+  - `llama-server.exe` — Patched `llama.cpp` server with explicit-post Hadamard support + **custom portable AVX2 `TQ1_0` tiled GEMM** (`runtime\llama-cpp-tq1-avx2.patch`), hybrid DeltaNet checkpoints (`--ctx-checkpoints 16 --checkpoint-min-step 256`), persistent `--slot-save-path`, `--cache-type-k q8_0 --cache-type-v q4_0`, and `--flash-attn on` (supporting up to `65536` context on 16 GB laptops).
 
-## Desktop App & Installer (Easiest for End Users)
+## Features
 
-Download and run the latest installer (**`wloyal-setup-0.1.0.exe`**, **~8.4 MB**, no admin/UAC required) from the **[GitHub Releases page](https://github.com/soliluqoy/wloyal/releases/latest)**. *(Because the `.exe` is unsigned, click **More info -> Run anyway** if Windows SmartScreen prompts.)*
+- **3-Pane Antigravity / ChatGPT-Style UI:**
+  - **Left Sidebar:** Workspaces (linked to real Windows folders), searchable & pinnable threads, Knowledge Vault file list with drag-and-drop & background sync, plus drawers for **Plugins & MCP**, **Skills**, **Memory**, and **Settings** (Dark/Light theme, Local Loyal 6GB or optional Cloud OpenAI-compatible API).
+  - **Center Agent Stream:** Per-message **Fast vs. Deep Think** toggle, collapsible thinking trace, live **Task Progress** checklist (`update_steps`), collapsible tool activity cards, clickable `[Filename, p. N]` citation chips, inline **Approval Cards** before workspace file edits, `pi`-style turn branching (`< 1/2 >`), `@file` mentions, and `/slash` autocomplete.
+  - **Right Artifacts Canvas:** Live side-by-side preview & inline versioned editing (`v1`, `v2`, …) for **Markdown reports** (GFM + KaTeX + Mermaid), **sortable/filterable Data Tables**, **sandboxed interactive HTML/Chart widgets**, **Mermaid diagrams**, and **Source Citation page viewer** — with 1-click export to **`.docx` (Word), `.xlsx` (Excel), `.md`, `.html`, `.csv`, and Print/PDF**.
+- **Built-In Zero-Dependency Plugins (Toggleable):**
+  - *Documents & Office Pack* — Reads `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.csv`, `.tsv`, `.epub`, `.html`, `.md`, `.txt` and writes real `.docx` / `.xlsx` files without MS Office.
+  - *Knowledge Vault (FTS5)* — Local background indexer with instant BM25 full-text search and page citations.
+  - *Spreadsheet & SQL Analyst* — Loads CSV/XLSX into ephemeral read-only SQLite for exact math and aggregations.
+  - *Deep Web Research* — Enabled by default with DuckDuckGo (zero API key) + optional Brave / Tavily / SearXNG, plus a **1-click Offline Privacy Lock** in the header that physically blocks all outbound calls.
+  - *Academic & Literature* — ArXiv, Crossref DOIs, and Wikipedia search.
+  - *Personal Memory & Notes* — Cross-session preferences, facts, glossary, and workspace notes.
+  - *Workspace File Organizer* — Strictly sandboxed to the linked folder with dry-run preview & visual approval cards.
+- **Bundled `SKILL.md` Workflows:** `/research`, `/summarize`, `/compare`, `/draft`, `/analyze`, and `/compact` (plus custom user skills saved to `%LOCALAPPDATA%\Solusi\skills\`).
+- **Native MCP Host:** Connects `stdio` (`npx`/`uvx`/local binaries) and `Streamable HTTP` / `SSE` MCP servers configured in `%LOCALAPPDATA%\Solusi\mcp.json` (Claude Desktop / Antigravity compatible).
 
-To rebuild the native Windows app (`bin\wloyal.exe`, **~1.2 MB**, WebView2, zero external DLLs) and per-user NSIS installer yourself:
+## Building from Source (Windows)
+
+Prerequisites: **CMake**, **Go 1.25+**, **Node.js 20+**, and **NSIS** (`winget install -e --id NSIS.NSIS`). Portable `w64devkit` is downloaded automatically.
 
 ```powershell
-# Prerequisite: build bin\llama-server.exe first if not already built
+# 1. Build patched bin\llama-server.exe (once)
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -SkipModel
 
-# Prerequisite: NSIS (if not installed: winget install -e --id NSIS.NSIS)
+# 2. Build UI, bin\solusi-harness.exe, bin\solusi.exe, and dist\solusi-setup-0.2.0.exe
 powershell -ExecutionPolicy Bypass -File .\build-app.ps1
 ```
 
-On first launch after installing, **Loyal 6GB** prompts to download `loyal-6gb.gguf` (6.16 GB, resumable, SHA-256 verified) or select an existing `.gguf` file. Use the **Settings** menu to toggle Thinking Mode (off by default for faster CPU replies) or change context size (`4096` / `8192` / `16384`). Closing the window automatically stops `llama-server.exe` and frees RAM.
+Optional `build-app.ps1` flags: `-SkipUI`, `-SkipHarness`, `-SkipInstaller`.
 
-*(Note: Because GitHub Releases limits files to 2 GB, the 6.16 GB model is fetched on first launch rather than embedded in the installer.)*
+## CLI / Headless Engine (`setup.ps1` & `run.ps1`)
 
----
-
-## Quick Start (CLI / PowerShell)
-
-### 1. Prerequisites
-- **Windows 10 (1803+) or Windows 11** (64-bit, x64 CPU with AVX2 — Intel 2013+ / AMD 2015+)
-- **16 GB RAM recommended** (model is 6.16 GB; 8 GB RAM will heavily swap)
-- **~8 GB free disk space** during build (**~6.2 GB** kept after `-CleanBuild`)
-- **CMake** (if not installed: `winget install -e --id Kitware.CMake`)
-  - *Built-in `curl.exe` and `tar.exe` are used automatically. `ninja` and `git` are used if present, otherwise `setup.ps1` falls back to `w64devkit`'s `make` and `patch`.*
-
-### 2. Build & Download (One Command)
-Open PowerShell inside this folder:
+The original lean CLI launcher remains available if you only want `llama-server.exe` on `http://127.0.0.1:8080/v1`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\setup.ps1
-```
-
-Optional flags:
-- `-SkipModel` — build `bin\llama-server.exe` only (skip the 6.16 GB model download).
-- `-SkipBuild` — download & verify `model\loyal-6gb.gguf` only.
-- `-SkipVerify` — skip SHA-256 verification.
-- `-Native` — tune binary for your exact CPU instead of portable AVX2/FMA/F16C.
-- `-NoUI` — build API-only without the embedded web chat UI.
-- `-CleanBuild` — delete `.build\` (~1 GB of temporary toolchain + source) after building.
-
-### 3. Run
-```powershell
-# Default (thinking ON — higher quality, slower on CPU)
-powershell -ExecutionPolicy Bypass -File .\run.ps1
-
-# Faster replies on CPU (thinking OFF)
-powershell -ExecutionPolicy Bypass -File .\run.ps1 -NoThink
-```
-
-Then open **http://127.0.0.1:8080** in your browser, or use the OpenAI-compatible API at `http://127.0.0.1:8080/v1`.
-
-## Launcher Options (`run.ps1`)
-
-| Flag | Default | Notes |
-|---|---|---|
-| `-CtxSize` | `4096` | Context window in tokens. Increase to `8192` or `16384` if you have spare RAM (the README's `262144` will exceed 16 GB RAM). |
-| `-Threads` | Physical cores | Auto-detected. On laptops with hyper-threading, physical cores are usually faster than logical threads. |
-| `-NoThink` | Off | Disables chain-of-thought reasoning via `chat_template_kwargs`. Recommended on CPU so answers don't take minutes. |
-| `-PresencePenalty` | `1.5` | Official default for chat/tool calls. Lower toward `0` if copying exact code/IDs. |
-| `-Bind` / `-Port` | `127.0.0.1` / `8080` | Localhost-only by default. |
-| `-GpuLayers` | `0` | CPU-only by default. |
-
-## API Example (`curl.exe`)
-
-```powershell
-curl.exe http://127.0.0.1:8080/v1/chat/completions `
-  -H "Content-Type: application/json" `
-  -d "{\"model\":\"loyal\",\"chat_template_kwargs\":{\"enable_thinking\":false},\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}]}"
+powershell -ExecutionPolicy Bypass -File .\setup.ps1                              # Loyal 6GB (default)
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Model nanbeige-4.3-3b-q6    # Nanbeige4.3-3B Q6_K (3.72 GB)
+powershell -ExecutionPolicy Bypass -File .\run.ps1 -Model nanbeige-4.3-3b-q6 -NoThink
 ```
 
 ## Folder Layout
 
 ```text
 wloyal\
-├── README.md          # This guide
-├── .gitignore         # Excludes bin/, model/, .build/
-├── setup.ps1          # Idempotent build + download + SHA-256 verification
-├── run.ps1            # Server launcher
-├── runtime\           # Official pinned commit, patch, and SHA256SUMS (16 KB)
-├── bin\               # [generated] llama-server.exe
-├── model\             # [generated] loyal-6gb.gguf (6.16 GB)
-└── .build\            # [temporary] w64devkit + llama.cpp source (safe to delete)
+├── app\               # Native C++17 + WebView2 shell (solusi.exe)
+├── harness\           # Pure-Go AI harness (agent loop, SQLite/FTS5, docs/data/research/MCP, embedded UI)
+├── ui\                # Vite + React + TypeScript + Tailwind desktop frontend
+├── installer\         # Per-user NSIS installer script (solusi.nsi)
+├── runtime\           # Pinned llama.cpp commit, explicit-post Hadamard patch, SHA256SUMS
+├── build-app.ps1      # Full one-command build + installer pipeline
+├── setup.ps1          # Compiles patched llama-server.exe and downloads/verifies loyal-6gb.gguf
+└── run.ps1            # Optional CLI-only llama-server launcher
 ```
-
-## Sharing / Rebuilding for Someone Else
-Copy or zip this folder **excluding** `bin\`, `model\`, and `.build\` (~25 KB total). On the target Windows PC, run `.\setup.ps1` then `.\run.ps1`. (Or also copy `bin\llama-server.exe` to skip compiling on any other AVX2 x64 Windows PC.)
-
-### Note for NVIDIA GPU Users
-This setup is intentionally CPU-only so it needs zero GPU SDKs. On a PC with an NVIDIA GPU + CUDA Toolkit + Visual Studio Build Tools installed, build directly from the patched `llama.cpp` source inside `.build\` with `-DGGML_CUDA=ON` and launch with `-GpuLayers 99`.

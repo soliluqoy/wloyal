@@ -7,11 +7,15 @@
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\setup.ps1
+    powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Model nanbeige-4.3-3b-q6
+    powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Model nanbeige-4.3-3b-q4
     powershell -ExecutionPolicy Bypass -File .\setup.ps1 -SkipModel
     powershell -ExecutionPolicy Bypass -File .\setup.ps1 -CleanBuild
 #>
 [CmdletBinding()]
 param(
+    [ValidateSet("loyal-6gb", "nanbeige-4.3-3b-q6", "nanbeige-4.3-3b-q4")]
+    [string]$Model = "loyal-6gb",
     [switch]$SkipModel,
     [switch]$SkipBuild,
     [switch]$SkipVerify,
@@ -30,9 +34,41 @@ $ModelDir    = Join-Path $Root "model"
 $BuildRoot   = Join-Path $Root ".build"
 
 $HfBase      = "https://huggingface.co/LoyalAI/loyal-6gb/resolve/main"
-$ModelUrl    = "$HfBase/loyal-6gb.gguf"
-$ModelFile   = Join-Path $ModelDir "loyal-6gb.gguf"
-$ModelBytes  = [int64]6163839520
+
+$ModelCatalog = @{
+    "loyal-6gb" = @{
+        Name     = "Loyal 6GB"
+        File     = "loyal-6gb.gguf"
+        Url      = "https://huggingface.co/LoyalAI/loyal-6gb/resolve/main/loyal-6gb.gguf"
+        Bytes    = [int64]6163839520
+        SizeText = "6.16 GB / 5.74 GiB"
+        GibText  = "5.74 GiB"
+        Sha256   = "fd6c4ab8bad7bd626b70c14fe139818b2501c54ced96130672afc01aed8ec079"
+    }
+    "nanbeige-4.3-3b-q6" = @{
+        Name     = "Nanbeige4.3-3B (Q6_K)"
+        File     = "Nanbeige4.3-3B-Q6_K.gguf"
+        Url      = "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q6_K.gguf"
+        Bytes    = [int64]3722832480
+        SizeText = "3.72 GB / 3.47 GiB"
+        GibText  = "3.47 GiB"
+        Sha256   = "5d89fb9600b8ffa82a5291f13b5f1f7f6a3ff38d1c6158668621fbbff4bfca1c"
+    }
+    "nanbeige-4.3-3b-q4" = @{
+        Name     = "Nanbeige4.3-3B (Q4_K_M)"
+        File     = "Nanbeige4.3-3B-Q4_K_M.gguf"
+        Url      = "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q4_K_M.gguf"
+        Bytes    = [int64]2793675360
+        SizeText = "2.79 GB / 2.60 GiB"
+        GibText  = "2.60 GiB"
+        Sha256   = "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8"
+    }
+}
+
+$Spec        = $ModelCatalog[$Model]
+$ModelUrl    = $Spec.Url
+$ModelFile   = Join-Path $ModelDir $Spec.File
+$ModelBytes  = $Spec.Bytes
 
 $W64Version  = "2.12.1"
 $W64ExeName  = "w64devkit-x64-$W64Version.7z.exe"
@@ -79,6 +115,7 @@ $null = Require-Command "tar.exe"  "Included with Windows 10 1803+ and Windows 1
 New-Item -ItemType Directory -Force -Path $RuntimeDir | Out-Null
 $CommitFile = Join-Path $RuntimeDir "llama-cpp-base-commit.txt"
 $PatchFile  = Join-Path $RuntimeDir "llama-cpp-explicit-post.patch"
+$Avx2Patch  = Join-Path $RuntimeDir "llama-cpp-tq1-avx2.patch"
 $ShaFile    = Join-Path $RuntimeDir "SHA256SUMS"
 
 if (-not (Test-Path $CommitFile)) { Invoke-Download "$HfBase/runtime/llama-cpp-base-commit.txt" $CommitFile }
@@ -86,9 +123,19 @@ if (-not (Test-Path $PatchFile))  { Invoke-Download "$HfBase/runtime/llama-cpp-e
 if (-not (Test-Path $ShaFile))    { Invoke-Download "$HfBase/SHA256SUMS" $ShaFile }
 
 $BaseCommit = (Get-Content -Raw $CommitFile).Trim()
-$ExpectedSha = ((Get-Content -Raw $ShaFile).Trim() -split "\s+")[0].ToLowerInvariant()
+$ExpectedSha = $Spec.Sha256
+if (Test-Path $ShaFile) {
+    foreach ($line in (Get-Content $ShaFile)) {
+        $parts = $line.Trim() -split "\s+"
+        if ($parts.Length -ge 2 -and $parts[1].ToLowerInvariant() -eq $Spec.File.ToLowerInvariant()) {
+            $ExpectedSha = $parts[0].ToLowerInvariant()
+            break
+        }
+    }
+}
 
 Write-Host "Workspace   : $Root"
+Write-Host "Model       : $($Spec.Name) ($Model)"
 Write-Host "Base commit : $BaseCommit"
 Write-Host "Model SHA256: $ExpectedSha"
 
@@ -168,6 +215,44 @@ if (-not $SkipBuild) {
         }
     } else {
         Write-Step "Patch already applied ($PatchMarker)"
+    }
+
+    # 3c-2. Apply Solusi AVX2 TQ1_0 tiled GEMM & fast unpack patch (idempotent)
+    if (Test-Path $Avx2Patch) {
+        $Avx2Marker = Join-Path $SrcDir ".loyal-tq1-avx2-patched"
+        if (-not (Test-Path $Avx2Marker)) {
+            Write-Step "Applying runtime\llama-cpp-tq1-avx2.patch"
+            $gitCmd = Get-Command "git" -ErrorAction SilentlyContinue
+            Push-Location $SrcDir
+            try {
+                if ($gitCmd) {
+                    & git apply --check $Avx2Patch 2>$null
+                    if ($LASTEXITCODE -eq 0) {
+                        & git apply $Avx2Patch
+                        if ($LASTEXITCODE -ne 0) { throw "git apply (tq1-avx2) failed (exit $LASTEXITCODE)" }
+                    } else {
+                        & git apply --reverse --check $Avx2Patch 2>$null
+                        if ($LASTEXITCODE -ne 0) {
+                            & git apply --check $Avx2Patch
+                            throw "TQ1_0 AVX2 patch did not apply cleanly to $SrcDir"
+                        }
+                        Write-Host "TQ1_0 AVX2 patch was already applied."
+                    }
+                } else {
+                    $patchExe = Join-Path $W64Bin "patch.exe"
+                    if (-not (Test-Path $patchExe)) {
+                        throw "Neither git nor patch.exe found to apply $Avx2Patch"
+                    }
+                    & $patchExe -p1 --forward -i $Avx2Patch
+                    if ($LASTEXITCODE -ne 0) { throw "patch.exe (tq1-avx2) failed (exit $LASTEXITCODE)" }
+                }
+                Set-Content -Path $Avx2Marker -Value "applied" -Encoding Ascii
+            } finally {
+                Pop-Location
+            }
+        } else {
+            Write-Step "TQ1_0 AVX2 patch already applied ($Avx2Marker)"
+        }
     }
 
     # 3d. Configure & build llama-server (CPU-only, static, AVX2)
@@ -252,7 +337,7 @@ if (-not $SkipBuild) {
     }
 }
 
-# 4. Download & verify loyal-6gb.gguf
+# 4. Download & verify selected model GGUF
 if (-not $SkipModel) {
     New-Item -ItemType Directory -Force -Path $ModelDir | Out-Null
     $needDownload = $true
@@ -265,10 +350,10 @@ if (-not $SkipModel) {
             Write-Host "Existing model file is larger than expected ($curLen > $ModelBytes); re-downloading." -ForegroundColor Yellow
             Remove-Item -Force $ModelFile
         } else {
-            Write-Step "Resuming partial model download ($([math]::Round($curLen / 1GB, 2)) / 5.74 GiB)"
+            Write-Step "Resuming partial model download ($([math]::Round($curLen / 1GB, 2)) / $($Spec.GibText))"
         }
     } else {
-        Write-Step "Downloading loyal-6gb.gguf (6.16 GB / 5.74 GiB, resumable)"
+        Write-Step "Downloading $($Spec.File) ($($Spec.SizeText), resumable)"
     }
 
     if ($needDownload) {
@@ -276,7 +361,7 @@ if (-not $SkipModel) {
     }
 
     if (-not $SkipVerify) {
-        Write-Step "Verifying SHA-256 of model\loyal-6gb.gguf (takes ~20-40s)"
+        Write-Step "Verifying SHA-256 of model\$($Spec.File) (takes ~15-40s)"
         $actualSha = (Get-FileHash -Algorithm SHA256 -Path $ModelFile).Hash.ToLowerInvariant()
         if ($actualSha -ne $ExpectedSha) {
             throw "SHA-256 mismatch!`n  Expected: $ExpectedSha`n  Actual  : $actualSha"
@@ -295,4 +380,4 @@ if ($CleanBuild) {
 }
 
 Write-Host ""
-Write-Host "Setup complete. Run .\run.ps1 (or .\run.ps1 -NoThink) to start Loyal 6GB." -ForegroundColor Green
+Write-Host "Setup complete. Run .\run.ps1 -Model $Model (or .\run.ps1 -Model $Model -NoThink) to start $($Spec.Name)." -ForegroundColor Green

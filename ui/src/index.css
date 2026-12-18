@@ -1,0 +1,404 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+ * Solusi Design System — "Calm Craft"
+ * Warm porcelain light surfaces & refined neutral-graphite dark surfaces.
+ * WCAG AA+ semantic contrast tokens across both themes.
+ * ============================================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* Surface elevation scale */
+  --bg-canvas: #fcfcfd;
+  --bg-sidebar: #f3f4f7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f3f7;
+  --bg-hover: #e8ebf1;
+  --bg-active: #e2e6ef;
+  --bg-user-bubble: #eef0f7;
+  --bg-code: #f5f6f9;
+  --bg-code-header: #ebedf3;
+  --bg-overlay: rgba(15, 23, 42, 0.36);
+
+  /* Borders */
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-default: rgba(15, 23, 42, 0.13);
+  --border-strong: rgba(15, 23, 42, 0.22);
+
+  /* Text hierarchy (all >= 4.5:1 except faint decorative hints) */
+  --text-primary: #111318;
+  --text-secondary: #3b4252;
+  --text-muted: #5c6578;
+  --text-faint: #788296;
+
+  /* Primary Brand Accent (Refined Cobalt-Indigo) */
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --accent-fg: #3730a3;
+  --accent-on-solid: #ffffff;
+  --accent-soft: rgba(67, 56, 202, 0.09);
+  --accent-border: rgba(67, 56, 202, 0.28);
+
+  /* Semantic: Thinking / Reasoning (Violet) */
+  --violet-fg: #6d28d9;
+  --violet-soft: rgba(109, 40, 217, 0.09);
+  --violet-border: rgba(109, 40, 217, 0.26);
+
+  /* Semantic: Success / Online */
+  --success-fg: #047857;
+  --success-dot: #10b981;
+  --success-soft: rgba(4, 120, 87, 0.09);
+  --success-border: rgba(4, 120, 87, 0.25);
+
+  /* Semantic: Warning / Offline Lock / Approval */
+  --warning-fg: #b45309;
+  --warning-dot: #f59e0b;
+  --warning-soft: rgba(217, 119, 6, 0.1);
+  --warning-border: rgba(217, 119, 6, 0.32);
+
+  /* Semantic: Danger / Error / Stop */
+  --danger-solid: #dc2626;
+  --danger-solid-hover: #b91c1c;
+  --danger-fg: #b91c1c;
+  --danger-soft: rgba(220, 38, 38, 0.09);
+  --danger-border: rgba(220, 38, 38, 0.28);
+
+  /* Semantic: Info / Cloud */
+  --info-fg: #0369a1;
+  --info-dot: #0ea5e9;
+  --info-soft: rgba(2, 132, 199, 0.09);
+
+  /* Links & Selection */
+  --link: #3730a3;
+  --selection-bg: rgba(67, 56, 202, 0.18);
+  --selection-fg: #111318;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-composer: 0 4px 20px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --shadow-modal: 0 24px 64px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Refined neutral-graphite dark elevation scale (low glare, high clarity) */
+  --bg-canvas: #111216;
+  --bg-sidebar: #16181e;
+  --bg-surface: #1b1d25;
+  --bg-elevated: #232630;
+  --bg-hover: #2a2e3b;
+  --bg-active: #303545;
+  --bg-user-bubble: #232734;
+  --bg-code: #0e1015;
+  --bg-code-header: #171a22;
+  --bg-overlay: rgba(5, 7, 11, 0.68);
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.2);
+
+  /* Text hierarchy */
+  --text-primary: #f2f4f8;
+  --text-secondary: #c8cfdc;
+  --text-muted: #939db0;
+  --text-faint: #6c768a;
+
+  /* Primary Brand Accent */
+  --accent: #5b5ef0;
+  --accent-hover: #6d70f5;
+  --accent-fg: #a5b4fc;
+  --accent-on-solid: #ffffff;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --accent-border: rgba(129, 140, 248, 0.34);
+
+  /* Semantic: Thinking / Reasoning */
+  --violet-fg: #c4b5fd;
+  --violet-soft: rgba(139, 92, 246, 0.16);
+  --violet-border: rgba(167, 139, 250, 0.34);
+
+  /* Semantic: Success / Online */
+  --success-fg: #6ee7b7;
+  --success-dot: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(52, 211, 153, 0.3);
+
+  /* Semantic: Warning / Offline Lock / Approval */
+  --warning-fg: #fcd34d;
+  --warning-dot: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --warning-border: rgba(251, 191, 36, 0.34);
+
+  /* Semantic: Danger / Error / Stop */
+  --danger-solid: #e11d48;
+  --danger-solid-hover: #f43f5e;
+  --danger-fg: #fda4af;
+  --danger-soft: rgba(244, 63, 94, 0.14);
+  --danger-border: rgba(251, 113, 133, 0.32);
+
+  /* Semantic: Info / Cloud */
+  --info-fg: #7dd3fc;
+  --info-dot: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.14);
+
+  /* Links & Selection */
+  --link: #93c5fd;
+  --selection-bg: rgba(99, 102, 241, 0.32);
+  --selection-fg: #f8fafc;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-composer: 0 8px 28px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.6), 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-fg);
+}
+
+/* Crisp, accessible keyboard focus rings */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Tabular numbers utility for counts, versions, pagination, tables */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.44);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* Editorial Markdown typography (15px reading body, 1.68 leading, ~70ch measure) */
+.solusi-prose {
+  font-size: 15px;
+  line-height: 1.68;
+  color: var(--text-primary);
+}
+.solusi-prose > :first-child {
+  margin-top: 0;
+}
+.solusi-prose > :last-child {
+  margin-bottom: 0;
+}
+.solusi-prose h1 {
+  font-size: 1.45em;
+  font-weight: 650;
+  margin: 1.45em 0 0.55em;
+  letter-spacing: -0.02em;
+  line-height: 1.28;
+  color: var(--text-primary);
+}
+.solusi-prose h2 {
+  font-size: 1.22em;
+  font-weight: 620;
+  margin: 1.35em 0 0.45em;
+  letter-spacing: -0.015em;
+  line-height: 1.32;
+  color: var(--text-primary);
+}
+.solusi-prose h3 {
+  font-size: 1.08em;
+  font-weight: 600;
+  margin: 1.15em 0 0.35em;
+  line-height: 1.38;
+  color: var(--text-primary);
+}
+.solusi-prose h4 {
+  font-size: 0.98em;
+  font-weight: 600;
+  margin: 1em 0 0.3em;
+  color: var(--text-secondary);
+}
+.solusi-prose p {
+  margin: 0.6em 0;
+}
+.solusi-prose strong {
+  font-weight: 620;
+  color: var(--text-primary);
+}
+.solusi-prose ul,
+.solusi-prose ol {
+  margin: 0.6em 0 0.75em 1.4em;
+}
+.solusi-prose ul {
+  list-style: disc;
+}
+.solusi-prose ol {
+  list-style: decimal;
+}
+.solusi-prose li {
+  margin: 0.3em 0;
+  padding-left: 0.15em;
+}
+.solusi-prose li > p {
+  margin: 0.3em 0;
+}
+.solusi-prose blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 0.5rem 1rem;
+  margin: 0.85em 0;
+  background: var(--accent-soft);
+  border-radius: 0 10px 10px 0;
+  color: var(--text-secondary);
+}
+.solusi-prose :not(pre) > code {
+  font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  font-size: 0.85em;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: 0.12rem 0.38rem;
+  border-radius: 6px;
+}
+.solusi-prose pre {
+  background: var(--bg-code);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 0.9rem 1.05rem;
+  overflow-x: auto;
+  margin: 0.9em 0;
+  line-height: 1.55;
+}
+.solusi-prose pre code {
+  font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+  color: inherit;
+}
+/* Code block wrapper handled in MarkdownView overrides bare pre margin */
+.solusi-prose .solusi-codeblock pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.solusi-prose table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0.95em 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.solusi-prose th {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.6rem 0.85rem;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-default);
+}
+.solusi-prose td {
+  padding: 0.55rem 0.85rem;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.solusi-prose tr:last-child td {
+  border-bottom: 0;
+}
+.solusi-prose tbody tr:hover {
+  background: var(--bg-elevated);
+}
+.solusi-prose a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: opacity 0.15s ease;
+}
+.solusi-prose a:hover {
+  opacity: 0.8;
+}
+.solusi-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 1.25em 0;
+}
+.solusi-prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.4rem 0;
+}
+
+/* Subtle keyboard cap styling */
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: 5px;
+}
+
+@media print {
+  body * { visibility: hidden; }
+  #solusi-print-area, #solusi-print-area * { visibility: visible; }
+  #solusi-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #fff;
+    color: #000;
+    padding: 24px;
+  }
+}
